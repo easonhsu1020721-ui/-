@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="專為國中生設計的英文單字練習遊戲！包含教育部必背 1200 單字，結合單字卡學習、四選一測驗、拼字大挑戰與限時生還戰，透過豐富的遊戲化機制、等級經驗值與 Combo 加分，讓英文學習變得好玩又有效率。">
+  <meta name="keywords" content="國中英文, 英文單字, 單字練習, 英文遊戲, 1200單字, 國中英文單字練習遊戲">
+  <meta name="author" content="Antigravity Dev">
+  <title>國中英文單字練習遊戲 - 英文單字大冒險 Word Quest</title>
+  
+  <!-- 載入 FontAwesome 圖示庫 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- 載入核心樣式 -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-theme="dark">
+
+  <!-- 背景動態粒子畫布 -->
+  <canvas id="particle-canvas"></canvas>
+
+  <!-- 頂部導覽列 / 狀態欄 -->
+  <header>
+    <div class="logo-container" id="btn-logo-home">
+      <i class="fa-solid fa-graduation-cap logo-icon"></i>
+      <span class="logo-text">Word Quest</span>
+    </div>
+    
+    <div class="user-status-bar">
+      <!-- 等級與經驗值 -->
+      <div class="stat-item" id="user-level-badge">
+        <i class="fa-solid fa-trophy" style="color: var(--warning);"></i>
+        <span>Lv.<span id="user-level">1</span></span>
+      </div>
+      
+      <div class="xp-container">
+        <div class="xp-label">
+          <span>XP</span>
+          <span><span id="user-xp">0</span> / <span id="user-next-xp">100</span></span>
+        </div>
+        <div class="xp-bar-bg">
+          <div class="xp-bar-fill" id="xp-bar-fill"></div>
+        </div>
+      </div>
+      
+      <!-- 功能快捷鍵 -->
+      <button class="btn-circle" id="btn-toggle-review" title="錯題本與收藏夾">
+        <i class="fa-solid fa-book-bookmark"></i>
+      </button>
+      
+      <button class="btn-circle" id="btn-toggle-sound" title="切換音效">
+        <i class="fa-solid fa-volume-high" id="sound-icon"></i>
+      </button>
+      
+      <button class="btn-circle" id="btn-toggle-theme" title="切換主題">
+        <i class="fa-solid fa-moon" id="theme-icon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 遊戲主內容區域 -->
+  <main>
+    
+    <!-- ================= 0. 首頁大廳螢幕 ================= -->
+    <section class="screen active" id="lobby-screen">
+      <div class="welcome-section">
+        <h1 class="welcome-title">英文單字大冒險</h1>
+        <p class="welcome-subtitle">挑選難度與主題，開始你的單字試煉吧！</p>
+      </div>
+      
+      <!-- 設定與篩選面板 -->
+      <div class="setup-panel">
+        <!-- 難度 (年級) 篩選 -->
+        <div class="setup-group">
+          <label><i class="fa-solid fa-layer-group"></i> 選擇年級難度</label>
+          <div class="selector-grid" id="grade-selectors">
+            <button class="selector-btn active" data-grade="all">全部</button>
+            <button class="selector-btn" data-grade="7">七年級</button>
+            <button class="selector-btn" data-grade="8">八年級</button>
+            <button class="selector-btn" data-grade="9">九年級</button>
+          </div>
+        </div>
+        
+        <!-- 主題分類篩選 -->
+        <div class="setup-group">
+          <label><i class="fa-solid fa-tags"></i> 選擇單字主題</label>
+          <div class="selector-grid" id="category-selectors">
+            <button class="selector-btn active" data-category="all">全部主題</button>
+            <button class="selector-btn" data-category="food_drinks" title="食物與飲料">餐飲</button>
+            <button class="selector-btn" data-category="animals_nature" title="動物與自然">自然</button>
+            <button class="selector-btn" data-category="people_family" title="人物與家庭">家庭</button>
+            <button class="selector-btn" data-category="school_jobs" title="學校與職業">學校職業</button>
+            <button class="selector-btn" data-category="actions_feelings" title="動作與感覺">動作感覺</button>
+            <button class="selector-btn" data-category="time_numbers" title="時間與數字">時間數字</button>
+            <button class="selector-btn" data-category="places_travel" title="地點與旅遊">地點旅遊</button>
+            <button class="selector-btn" data-category="clothing_colors" title="衣物、顏色與生活用品">生活用品</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 遊戲模式選擇 -->
+      <div class="mode-grid">
+        <!-- 模式 1：單字卡 -->
+        <div class="mode-card mode-flashcard" id="btn-mode-flashcard">
+          <div class="mode-header">
+            <span class="mode-icon"><i class="fa-solid fa-clone" style="color: var(--primary);"></i></span>
+            <span class="mode-title">單字卡學習</span>
+          </div>
+          <p class="mode-desc">雙面卡片式複習，提供真人語音朗讀、詳細例句，無壓力記憶新單字。</p>
+          <span class="mode-play-btn">
+            <i class="fa-solid fa-play"></i> 開始學習
+          </span>
+        </div>
+        
+        <!-- 模式 2：四選一 -->
+        <div class="mode-card mode-quiz" id="btn-mode-quiz">
+          <div class="mode-header">
+            <span class="mode-icon"><i class="fa-solid fa-list-check" style="color: var(--secondary);"></i></span>
+            <span class="mode-title">四選一挑戰</span>
+          </div>
+          <p class="mode-desc">英翻中、中翻英隨機測驗。限時答題，累積連續答對 (Combo) 獲取大量經驗值！</p>
+          <span class="mode-play-btn">
+            <i class="fa-solid fa-play"></i> 開始挑戰
+          </span>
+        </div>
+        
+        <!-- 模式 3：拼字練習 -->
+        <div class="mode-card mode-spelling" id="btn-mode-spelling">
+          <div class="mode-header">
+            <span class="mode-icon"><i class="fa-solid fa-keyboard" style="color: var(--warning);"></i></span>
+            <span class="mode-title">拼字大挑戰</span>
+          </div>
+          <p class="mode-desc">根據中文提示與例句，手動拼寫出完整的英文單字，打好紮實的拼字基礎。</p>
+          <span class="mode-play-btn">
+            <i class="fa-solid fa-play"></i> 開始拼寫
+          </span>
+        </div>
+        
+        <!-- 模式 4：限時挑戰 -->
+        <div class="mode-card mode-timeattack" id="btn-mode-timeattack">
+          <div class="mode-header">
+            <span class="mode-icon"><i class="fa-solid fa-stopwatch" style="color: var(--danger);"></i></span>
+            <span class="mode-title">限時生還戰</span>
+          </div>
+          <p class="mode-desc">刺激感拉滿！60 秒倒數計時，答對加時間、答錯扣時間，挑戰你的大腦反應極限！</p>
+          <span class="mode-play-btn">
+            <i class="fa-solid fa-play"></i> 衝刺挑戰
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 1. 單字卡學習螢幕 ================= -->
+    <section class="screen" id="flashcard-screen">
+      <div class="game-header">
+        <div class="game-title-info">
+          <button class="btn-circle btn-back"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="game-mode-name">單字卡學習</span>
+        </div>
+        <div class="game-stats">
+          <span class="stat-item"><i class="fa-solid fa-database"></i> <span id="flashcard-count">0/0</span></span>
+        </div>
+      </div>
+      
+      <!-- 學習進度條 -->
+      <div class="game-progress-wrapper">
+        <div class="game-progress-bar">
+          <div class="game-progress-fill" id="flashcard-progress-fill"></div>
+        </div>
+      </div>
+      
+      <!-- 3D 翻轉卡片 -->
+      <div class="flashcard-container" id="flashcard-container">
+        <div class="flashcard" id="flashcard-element">
+          <!-- 正面 (英文) -->
+          <div class="card-face card-front">
+            <span class="flash-tag" id="flash-card-grade-tag">Grade 7</span>
+            <span class="flash-star-btn" id="flash-card-star-btn"><i class="fa-solid fa-star"></i></span>
+            <div class="flash-word" id="flash-word-en">apple</div>
+            <div class="flash-pos" id="flash-word-pos">n.</div>
+            <button class="btn-circle flash-audio-btn" id="flash-audio-btn" title="播放發音">
+              <i class="fa-solid fa-volume-high"></i>
+            </button>
+            <div class="flash-hint">點擊卡片翻面看中文</div>
+          </div>
+          <!-- 背面 (中文與例句) -->
+          <div class="card-face card-back">
+            <span class="flash-tag" id="flash-card-theme-tag">Food</span>
+            <span class="flash-star-btn" id="flash-card-star-btn-back"><i class="fa-solid fa-star"></i></span>
+            <div class="flash-translation" id="flash-word-zh">蘋果</div>
+            
+            <div class="flash-details">
+              <div class="flash-sentence-en" id="flash-sentence-en">An apple a day keeps the doctor away.</div>
+              <div class="flash-sentence-zh" id="flash-sentence-zh">一天一蘋果，醫生遠離我。</div>
+            </div>
+            
+            <div class="flash-hint">點擊卡片翻回英文</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 控制列 -->
+      <div class="flashcard-controls">
+        <button class="btn-action" id="btn-flash-prev"><i class="fa-solid fa-chevron-left"></i> 上一個</button>
+        <button class="btn-action btn-primary" id="btn-flash-known"><i class="fa-solid fa-check"></i> 我已掌握</button>
+        <button class="btn-action" id="btn-flash-next">下一個 <i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+    </section>
+
+    <!-- ================= 2. 四選一挑戰螢幕 ================= -->
+    <section class="screen" id="quiz-screen">
+      <div class="game-header">
+        <div class="game-title-info">
+          <button class="btn-circle btn-back"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="game-mode-name">四選一挑戰</span>
+        </div>
+        <div class="game-stats">
+          <span class="combo-badge" id="quiz-combo-badge">Combo 0</span>
+          <div class="heart-container" id="quiz-heart-container">
+            <i class="fa-solid fa-heart heart-icon"></i>
+            <i class="fa-solid fa-heart heart-icon"></i>
+            <i class="fa-solid fa-heart heart-icon"></i>
+          </div>
+          <span class="stat-item"><i class="fa-solid fa-database"></i> <span id="quiz-count">0/10</span></span>
+        </div>
+      </div>
+      
+      <!-- 學習進度條 -->
+      <div class="game-progress-wrapper">
+        <div class="game-progress-bar">
+          <div class="game-progress-fill" id="quiz-progress-fill"></div>
+        </div>
+      </div>
+      
+      <!-- 測驗內容區 -->
+      <div class="question-container">
+        <!-- 倒數計時條 -->
+        <div class="quiz-timer-bar-bg">
+          <div class="quiz-timer-bar-fill" id="quiz-timer-bar-fill"></div>
+        </div>
+        <p class="question-text-title" id="quiz-question-title">請選擇正確的中文翻譯：</p>
+        <div class="question-text" id="quiz-question-word">
+          <span>apple</span>
+          <button class="btn-circle btn-sm" id="quiz-audio-btn" title="聽單字發音" style="width:30px; height:30px; font-size:0.8rem;">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+        </div>
+      </div>
+      
+      <!-- 選項網格 -->
+      <div class="choice-grid" id="quiz-choice-grid">
+        <button class="choice-btn" data-index="0">
+          <span><span class="choice-btn-prefix">A</span><span class="choice-text">蘋果</span></span>
+          <i class="fa-solid fa-circle-question choice-status-icon"></i>
+        </button>
+        <button class="choice-btn" data-index="1">
+          <span><span class="choice-btn-prefix">B</span><span class="choice-text">香蕉</span></span>
+          <i class="fa-solid fa-circle-question choice-status-icon"></i>
+        </button>
+        <button class="choice-btn" data-index="2">
+          <span><span class="choice-btn-prefix">C</span><span class="choice-text">水</span></span>
+          <i class="fa-solid fa-circle-question choice-status-icon"></i>
+        </button>
+        <button class="choice-btn" data-index="3">
+          <span><span class="choice-btn-prefix">D</span><span class="choice-text">牛奶</span></span>
+          <i class="fa-solid fa-circle-question choice-status-icon"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= 3. 拼字大挑戰螢幕 ================= -->
+    <section class="screen" id="spelling-screen">
+      <div class="game-header">
+        <div class="game-title-info">
+          <button class="btn-circle btn-back"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="game-mode-name">拼字大挑戰</span>
+        </div>
+        <div class="game-stats">
+          <span class="combo-badge" id="spelling-combo-badge">Combo 0</span>
+          <span class="stat-item"><i class="fa-solid fa-database"></i> <span id="spelling-count">0/10</span></span>
+        </div>
+      </div>
+      
+      <div class="game-progress-wrapper">
+        <div class="game-progress-bar">
+          <div class="game-progress-fill" id="spelling-progress-fill"></div>
+        </div>
+      </div>
+      
+      <div class="question-container">
+        <!-- 提示內容 -->
+        <div class="spelling-hints-container">
+          <div class="spelling-translation" id="spelling-translation-text">蘋果</div>
+          <span class="flash-pos" id="spelling-pos-text">(n.)</span>
+          <button class="btn-circle" id="spelling-audio-btn" title="播單字發音">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+        </div>
+        
+        <!-- 單字字母插槽 -->
+        <div class="spelling-word-slots" id="spelling-word-slots">
+          <!-- JS 產生：<span class="letter-slot"></span> -->
+        </div>
+        
+        <!-- 例句提示 -->
+        <div class="flash-details" style="margin-bottom: 2rem;">
+          <div class="flash-sentence-en" id="spelling-sentence-en">An ___ a day keeps the doctor away.</div>
+          <div class="flash-sentence-zh" id="spelling-sentence-zh">一天一蘋果，醫生遠離我。</div>
+        </div>
+        
+        <!-- 虛擬鍵盤 (主要方便手機輸入) -->
+        <div class="virtual-keyboard" id="spelling-virtual-keyboard">
+          <!-- JS 產生鍵盤 -->
+        </div>
+        
+        <!-- 鍵盤輔助提示 -->
+        <p class="spelling-keyboard-hint"><i class="fa-regular fa-keyboard"></i> 支援電腦鍵盤輸入（直接打字，按 Backspace 刪除，按 Enter 送出）</p>
+        
+        <!-- 隱藏的實體輸入框以攔截鍵盤事件 -->
+        <input type="text" class="spelling-input-field" id="spelling-hidden-input" autocomplete="off" spellcheck="false">
+      </div>
+      
+      <!-- 控制按鈕 -->
+      <div class="spelling-controls">
+        <button class="btn-action" id="btn-spelling-hint"><i class="fa-solid fa-lightbulb" style="color: var(--warning);"></i> 字母提示 (扣經驗值)</button>
+        <button class="btn-action btn-primary" id="btn-spelling-submit"><i class="fa-solid fa-paper-plane"></i> 提交答案</button>
+      </div>
+    </section>
+
+    <!-- ================= 4. 限時生還戰螢幕 ================= -->
+    <section class="screen" id="timeattack-screen">
+      <div class="game-header">
+        <div class="game-title-info">
+          <button class="btn-circle btn-back"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="game-mode-name">限時生還戰</span>
+        </div>
+        <div class="game-stats">
+          <span class="combo-badge" id="timeattack-combo-badge">Combo 0</span>
+        </div>
+      </div>
+      
+      <div class="timeattack-info-panel">
+        <div class="timeattack-box">
+          <p class="timeattack-box-label"><i class="fa-regular fa-clock"></i> 剩餘時間</p>
+          <div class="timeattack-box-value timer" id="timeattack-timer-value">60s</div>
+        </div>
+        <div class="timeattack-box">
+          <p class="timeattack-box-label"><i class="fa-solid fa-star" style="color: var(--warning);"></i> 當前得分</p>
+          <div class="timeattack-box-value" id="timeattack-score-value">0</div>
+        </div>
+      </div>
+      
+      <div class="question-container">
+        <p class="question-text-title">請快速選擇正確的翻譯：</p>
+        <div class="question-text" id="timeattack-question-word">
+          <span>scenery</span>
+        </div>
+      </div>
+      
+      <div class="choice-grid" id="timeattack-choice-grid">
+        <button class="choice-btn" data-index="0">
+          <span><span class="choice-btn-prefix">A</span><span class="choice-text">風景</span></span>
+        </button>
+        <button class="choice-btn" data-index="1">
+          <span><span class="choice-btn-prefix">B</span><span class="choice-text">乘客</span></span>
+        </button>
+        <button class="choice-btn" data-index="2">
+          <span><span class="choice-btn-prefix">C</span><span class="choice-text">目的地</span></span>
+        </button>
+        <button class="choice-btn" data-index="3">
+          <span><span class="choice-btn-prefix">D</span><span class="choice-text">鏡子</span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= 5. 結算報告螢幕 ================= -->
+    <section class="screen" id="report-screen">
+      <div class="report-content">
+        <div class="report-icon" id="report-icon">🎉</div>
+        <h2 class="report-title" id="report-title">太棒了！</h2>
+        <p class="report-subtitle" id="report-subtitle">你已經完成了本次測驗</p>
+        
+        <div class="report-stats-grid">
+          <div class="report-stat-card">
+            <p class="report-stat-label">答題數 / 答對數</p>
+            <div class="report-stat-value" id="report-stat-accuracy">9 / 10</div>
+          </div>
+          <div class="report-stat-card">
+            <p class="report-stat-label">最大連擊 Combo</p>
+            <div class="report-stat-value" id="report-stat-combo" style="color: var(--warning);">8</div>
+          </div>
+          <div class="report-stat-card">
+            <p class="report-stat-label">獲得經驗值</p>
+            <div class="report-stat-value xp-gain" id="report-stat-xp">+120 XP</div>
+          </div>
+        </div>
+        
+        <div class="report-action-buttons">
+          <button class="btn-action btn-primary" id="btn-report-restart"><i class="fa-solid fa-rotate-right"></i> 再玩一次</button>
+          <button class="btn-action" id="btn-report-lobby"><i class="fa-solid fa-house"></i> 回到大廳</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 6. 錯題本與收藏夾螢幕 ================= -->
+    <section class="screen" id="review-screen">
+      <div class="game-header">
+        <div class="game-title-info">
+          <button class="btn-circle" id="btn-review-back-lobby"><i class="fa-solid fa-arrow-left"></i></button>
+          <span class="game-mode-name">學習回顧</span>
+        </div>
+      </div>
+      
+      <!-- 分頁標籤 -->
+      <div class="review-tabs">
+        <button class="review-tab-btn active" id="tab-review-mistakes">錯題本 (<span id="count-mistakes">0</span>)</button>
+        <button class="review-tab-btn" id="tab-review-starred">星號收藏 (<span id="count-starred">0</span>)</button>
+      </div>
+      
+      <!-- 搜尋欄 -->
+      <div class="review-search-bar">
+        <div class="search-input-wrapper">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" class="review-search-input" id="review-search-input" placeholder="搜尋英文或中文單字...">
+        </div>
+        <button class="btn-action btn-primary" id="btn-review-practice-all" style="padding: 0.6rem 1.2rem;">
+          <i class="fa-solid fa-play"></i> 複習此清單
+        </button>
+      </div>
+      
+      <!-- 單字清單 -->
+      <div class="review-list-container" id="review-list-container">
+        <!-- JS 動態渲染單字項目 -->
+        <!-- 範例：
+        <div class="review-item">
+          <div class="review-item-info">
+            <div class="review-item-word-info">
+              <span class="review-item-word">apple</span>
+              <span class="review-item-pos">n.</span>
+            </div>
+            <div class="review-item-translation">蘋果</div>
+          </div>
+          <div class="review-item-actions">
+            <button class="btn-circle btn-sm"><i class="fa-solid fa-volume-high"></i></button>
+            <button class="btn-circle btn-sm" style="color:var(--warning)"><i class="fa-solid fa-star"></i></button>
+          </div>
+        </div>
+        -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer>
+    <p>Word Quest 國中英文單字練習遊戲 &copy; 2026. Designed with ❤️ for English Learners.</p>
+  </footer>
+
+  <!-- 載入單字數據庫 -->
+  <script src="vocabulary.js"></script>
+  <!-- 載入核心遊戲邏輯 -->
+  <script src="app.js"></script>
+</body>
+</html>
